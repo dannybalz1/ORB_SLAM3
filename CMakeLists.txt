@@ -41,6 +41,7 @@ MESSAGE(${OpenCV_VERSION})
 find_package(Eigen3 3.1.0 REQUIRED)
 find_package(Pangolin REQUIRED)
 find_package(realsense2)
+find_package(depthai CONFIG QUIET)
 
 include_directories(
 ${PROJECT_SOURCE_DIR}
@@ -50,6 +51,10 @@ ${PROJECT_SOURCE_DIR}/Thirdparty/Sophus
 ${EIGEN3_INCLUDE_DIR}
 ${Pangolin_INCLUDE_DIRS}
 )
+
+if(depthai_FOUND)
+    message(STATUS "DepthAI SDK detected - OAK-D Lite support will be built.")
+endif()
 
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/lib)
 
@@ -234,6 +239,12 @@ if(realsense2_FOUND)
     add_executable(mono_inertial_realsense_D435i
             Examples/Monocular-Inertial/mono_inertial_realsense_D435i.cc)
     target_link_libraries(mono_inertial_realsense_D435i ${PROJECT_NAME})
+endif()
+
+if(depthai_FOUND)
+    add_executable(mono_inertial_oakd_lite
+            Examples/Monocular-Inertial/mono_inertial_oakd_lite.cc)
+    target_link_libraries(mono_inertial_oakd_lite ${PROJECT_NAME} depthai::core)
 endif()
 
 #Stereo Inertial examples
