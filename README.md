@@ -97,7 +97,7 @@ This will create **libORB_SLAM3.so**  at *lib* folder and the executables in *Ex
 
 # 4. Running ORB-SLAM3 with your camera
 
-Directory `Examples` contains several demo programs and calibration files to run ORB-SLAM3 in all sensor configurations with Intel Realsense cameras T265 and D435i. The steps needed to use your own camera are: 
+Directory `Examples` contains several demo programs and calibration files to run ORB-SLAM3 in all sensor configurations with Intel Realsense cameras T265 and D435i. It now also includes an **OAK-D Lite monocular-inertial demo** (`mono_inertial_oakd_lite`) for Luxonis DepthAI devices. The steps needed to use your own camera are:
 
 1. Calibrate your camera following `Calibration_Tutorial.pdf` and write your calibration file `your_camera.yaml`
 
@@ -110,6 +110,90 @@ Directory `Examples` contains several demo programs and calibration files to run
 ```
 ./Examples/Stereo-Inertial/stereo_inertial_realsense_D435i Vocabulary/ORBvoc.txt ./Examples/Stereo-Inertial/RealSense_D435i.yaml
 ```
+
+For a complete Raspberry Pi 4 + OAK-D Lite visual–inertial setup walkthrough, follow [`Docs/RaspberryPi_OAK-D-Lite.md`](Docs/RaspberryPi_OAK-D-Lite.md).
+
+## Raspberry Pi 4 (4 GB) + OAK-D Lite kid-friendly quick start (October 2025)
+
+Follow these steps if you are turning on a brand-new Raspberry Pi 4 (4 GB RAM) and want to run the `mono_inertial_oakd_lite` demo. The words are simple on purpose—show them to a 12-year-old helper!
+
+1. **Put the right operating system on the microSD card.**
+   * On another computer, open the Raspberry Pi Imager.
+   * Pick **Raspberry Pi OS (64-bit) – Bookworm**. This is the OS we support as of October 2025.
+   * Flash it to a microSD card, put the card into the Pi, and plug in the power, keyboard, mouse, and monitor.
+
+2. **Finish the first boot setup.**
+   * Follow the on-screen wizard (Wi-Fi, language, password). Let the Pi update itself when it asks.
+   * After the desktop appears, open the black terminal window (it has a >_ icon).
+
+3. **Update the Pi so it is fully fresh.**
+   ```bash
+   sudo apt update
+   sudo apt full-upgrade -y
+   sudo reboot
+   ```
+
+4. **Install the main tools we need.** (Copy the line below into the terminal. It is long, but it is one command.)
+   ```bash
+   sudo apt install -y build-essential cmake git pkg-config \
+       libopencv-dev libeigen3-dev libboost-serialization-dev \
+       libpng-dev libjpeg-dev libtiff-dev libopenexr-dev \
+       libtbb-dev libglew-dev libgl1-mesa-dev libglfw3-dev \
+       libavcodec-dev libavutil-dev libavformat-dev libswscale-dev
+   ```
+
+5. **Build Pangolin (the window system ORB-SLAM3 uses).**
+   ```bash
+   mkdir -p ~/deps && cd ~/deps
+   git clone --depth 1 https://github.com/stevenlovegrove/Pangolin.git
+   cd Pangolin
+   cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DBUILD_EXAMPLES=OFF
+   cmake --build build -j$(nproc)
+   sudo cmake --install build
+   ```
+
+6. **Install the DepthAI software so the OAK-D Lite can talk to the Pi.**
+   ```bash
+   cd ~/deps
+   git clone --depth 1 https://github.com/luxonis/depthai-core.git
+   cd depthai-core
+   cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DBUILD_EXAMPLES=OFF
+   cmake --build build -j$(nproc)
+   sudo cmake --install build
+   python3 -m pip install --upgrade pip
+   python3 -m pip install "depthai==2.*"
+   ```
+
+7. **Get ORB-SLAM3 onto the Pi and build it.**
+   ```bash
+   cd ~
+   git clone https://github.com/UZ-SLAMLab/ORB_SLAM3.git
+   cd ORB_SLAM3
+   ./build.sh
+   ```
+   When the build runs, watch for the message `DepthAI SDK detected - OAK-D Lite support will be built.`. That means the camera support is ready.
+
+8. **Create a calibration file that matches your camera.** (Keep the OAK-D Lite plugged in.)
+   ```bash
+   cd ~/ORB_SLAM3
+   python3 tools/export_oakd_lite_yaml.py --fps 30 --imu-frequency 400
+   ```
+
+9. **Do a quick health check (optional, but nice).** This script makes sure the camera, DepthAI tools, and demo file are all ready.
+   ```bash
+   python3 tools/verify_oakd_lite_setup.py
+   ```
+   Fix anything that prints `FAIL` before moving on.
+
+10. **Run the demo!** Plug in the OAK-D Lite, keep the terminal open, and run:
+   ```bash
+   ./Examples/Monocular-Inertial/mono_inertial_oakd_lite \
+       Vocabulary/ORBvoc.txt \
+       Examples/Monocular-Inertial/OAK-D-Lite.yaml
+   ```
+   A 3D window should pop up showing the map and your Pi should start tracking motion.
+
+If something is confusing or breaks, read the longer guide with pictures and extra tips: [`Docs/RaspberryPi_OAK-D-Lite.md`](Docs/RaspberryPi_OAK-D-Lite.md).
 
 # 5. EuRoC Examples
 [EuRoC dataset](http://projects.asl.ethz.ch/datasets/doku.php?id=kmavvisualinertialdatasets) was recorded with two pinhole cameras and an inertial sensor. We provide an example script to launch EuRoC sequences in all the sensor configurations.
